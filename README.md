@@ -8,7 +8,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-19-61DAFB)](https://react.dev/)
 [![Expo](https://img.shields.io/badge/Expo-SDK%2054-000020)](https://expo.dev/)
-[![Tests](https://img.shields.io/badge/tests-56%20passed-16a34a)](#测试)
+[![Tests](https://img.shields.io/badge/tests-62%20passed-16a34a)](#测试)
 
 ![灵犀首页](docs/screenshot-home.png)
 
@@ -104,7 +104,7 @@ python -m uvicorn app.main:app --app-dir server --host 0.0.0.0 --port 8000
 ```powershell
 cd server
 python -m pytest -q
-# 56 passed
+# 62 passed
 ```
 
 覆盖时间解析、23 类意图、槽位、复合句、多轮补全、商家冲突、价格计算、订单状态机、电话/短信确认、策略拦截、紧急求助等。
@@ -120,7 +120,7 @@ python -m pytest -q
 │  │  ├─ tools/            外卖沙箱平台（商家/菜单/算价/配送）
 │  │  ├─ store.py          SQLite 持久层
 │  │  └─ main.py           API + 静态站点托管
-│  ├─ tests/               56 项 pytest
+│  ├─ tests/               62 项 pytest
 │  └─ data/                运行时数据库（首次启动自动创建）
 ├─ web/                    PWA（React 19 + Vite 7 + TypeScript）
 │  ├─ src/App.tsx          对话、语音、确认、面板
@@ -206,4 +206,4 @@ npx expo run:android     # 需要 JDK 17 + Android Studio/SDK
 - [演示脚本](docs/演示脚本.md) —— 2 分钟/10 分钟答辩演示流程
 - [依赖与安装包清单](docs/依赖与安装包清单.md) —— 需要装什么、版本、用途
 - [答辩要点](docs/答辩要点.md) —— 创新点、指标、可能被问到的问题
-- [原始申请材料](docs/reference/) —— 仅本地保留（含个人信息，未上传仓库），仅供参考
+- 原始申请材料 —— 仅本地保留（含个人信息，未上传仓库），仅供参考
