@@ -1,0 +1,351 @@
+# API 文档
+
+Base URL：`http://127.0.0.1:8000`，所有业务接口以 `/api` 开头。  
+交互式文档：`/docs`（Swagger UI）。
+
+## 1. 通用约定
+
+- 请求/响应均为 `application/json`；
+- 时间使用东八区 ISO 8601（带 `+08:00`）；
+- 金额单位：元，浮点数，保留两位；
+- 错误格式：
+
+```json
+{ "detail": "错误说明" }
+```
+
+- 当前为单用户演示，没有鉴权。生产环境需加 Bearer Token / 会话鉴权。
+
+## 2. 健康与元信息
+
+### GET `/api/health`
+
+```json
+{
+  "ok": true,
+  "app": "灵犀手机助手",
+  "version": "2.0.0",
+  "time": "2026-11-21T22:15:00+08:00",
+  "llm": {
+    "configured": false,
+    "mode": "fallback",
+    "model": "deepseek-chat",
+    "base_url": "https://api.deepseek.com",
+    "active": false
+  },
+  "web": true,
+  "stats": { "contacts": 5, "addresses": 3, "reminders": 0, "orders": 0 },
+  "city": "北京"
+}
+```
+
+### GET `/api/intents`
+
+返回 23 类意图及其工具、风险、示例，供调试面板/文档使用。
+
+### GET `/api/tools`
+
+```json
+{
+  "tools": [
+    {
+      "intent": "call",
+      "tool": "device.call",
+      "risk": "confirm",
+      "risk_label": "执行前确认",
+      "label": "打电话",
+      "desc": "拨打指定联系人或号码，执行前复述对象并等待确认。"
+    }
+  ],
+  "policy": {
+    "auto": "只读或本地可逆动作，直接执行并支持撤销",
+    "confirm": "对外发送、花钱或不可逆动作，必须先展示预览并由用户确认",
+    "blocked": "转账、账户凭据、医疗诊断、侵犯隐私等请求一律拒绝"
+  },
+  "merchants": 7
+}
+```
+
+### GET `/api/platforms`
+
+返回美团/淘宝闪购/饿了么的深链能力与 API 接入所需材料。
+
+```json
+{
+  "platforms": [
+    {
+      "id": "meituan",
+      "name": "美团",
+      "mode": "deeplink",
+      "api_status": "requires_merchant_or_isv",
+      "api_ready": false,
+      "requirements": [
+        "美团开放平台/外卖开放平台的企业开发者或服务商（ISV）资质",
+        "app_id、app_secret、签约类目与权限",
+        "可用的测试门店/品牌授权，门店 ID 与菜品数据",
+        "公网 HTTPS 回调地址、签名与验签配置",
+        "平台审核通过的下单、退款、订单状态接口权限"
+      ]
+    }
+  ],
+  "mode": "deeplink",
+  "note": "当前只做深链打开平台搜索/点单入口，不代下单、不接触支付凭据。"
+}
+```
+
+## 3. 会话
+
+### POST `/api/session`
+
+创建新会话并返回欢迎语。
+
+```json
+{
+  "session_id": "s_2f8a...",
+  "reply": "你好，我是灵犀。直接说一句话，我来把事情办好。",
+  "speech": "你好，我是灵犀。直接说一句话，我来把事情办好。",
+  "kind": "text",
+  "cards": [],
+  "card": null,
+  "understanding": null,
+  "pending": null,
+  "suggestions": ["点一份牛肉面", "给妈妈打电话", "明天下午3点提醒我开会", "明天天气怎么样"]
+}
+```
+
+### POST `/api/chat`
+
+```json
+{
+  "session_id": "s_2f8a...",
+  "text": "帮我点一份牛肉面，送到公司",
+  "device": { "platform": "Android", "battery": 86 }
+}
+```
+
+`session_id` 可省略（服务端自动新建）；`device` 可选，用于设备状态问答。
+
+响应：
+
+```json
+{
+  "session_id": "s_2f8a...",
+  "reply": "已在「江南面馆」选好餐品，送到公司。请核对价格后确认下单。",
+  "speech": "已在「江南面馆」选好餐品，送到公司。请核对价格后确认下单。",
+  "kind": "confirm",
+  "cards": [
+    {
+      "kind": "order_preview",
+      "title": "确认外卖订单",
+      "merchant": {
+        "id": "m_jiangnan", "name": "江南面馆", "rating": 4.8,
+        "monthly_sales": 3200, "distance_km": 1.1, "delivery_min": 28,
+        "tags": ["面食", "汤面", "江浙"], "notice": "现点现做，汤面分装",
+        "delivery_fee": 3.0, "packaging_fee": 1.5
+      },
+      "items": [
+        { "item_id": "n1", "name": "招牌牛肉面", "price": 26.0, "qty": 1, "subtotal": 26.0 }
+      ],
+      "pricing": {
+        "items_total": 26.0, "delivery_fee": 3.0, "packaging_fee": 1.5,
+        "discount": 0.0, "total": 30.5, "currency": "CNY"
+      },
+      "address": {
+        "id": "a_office", "label": "公司",
+        "detail": "北京市海淀区中关村软件园 8 号楼 A 座 501"
+      },
+      "note": "",
+      "eta_minutes": 28,
+      "payment": "模拟支付（不扣款）",
+      "platform": "灵犀沙箱外卖"
+    }
+  ],
+  "card": { "kind": "order_preview" },
+  "understanding": {
+    "intent": "order_food",
+    "label": "点外卖",
+    "confidence": 0.95,
+    "slots": { "items": ["…"], "merchant": {}, "address": {} },
+    "missing": [],
+    "risk": "confirm",
+    "risk_label": "执行前确认",
+    "tool": "food.order",
+    "reason": "外卖/点餐意图；已选商家 江南面馆",
+    "question": "",
+    "options": [],
+    "alternatives": [],
+    "trace": ["归一化：…", "意图命中：点外卖（外卖/点餐意图）", "槽位：…", "风险级别：执行前确认"],
+    "engine": "rule"
+  },
+  "pending": {
+    "intent": "order_food", "label": "点外卖",
+    "stage": "confirm", "question": "", "missing": []
+  },
+  "suggestions": ["确认", "取消"],
+  "options": [
+    { "label": "确认下单", "value": "确认" },
+    { "label": "换个地址", "value": "送到公司" },
+    { "label": "取消", "value": "取消" }
+  ]
+}
+```
+
+`kind` 取值：`text` / `clarify` / `confirm` / `result`。
+
+### POST `/api/action`
+
+```json
+{ "session_id": "s_2f8a...", "action": "confirm" }
+```
+
+`action`：`confirm` | `cancel`。只能作用于当前 `pending.stage == "confirm"` 的任务；否则返回提示。
+
+确认后返回 `kind=result`，`cards` 为 `order` / `device_action` 等。
+
+## 4. 卡片协议
+
+前端按 `card.kind` 渲染。所有卡片都是普通 JSON 对象。
+
+| kind | 场景 | 关键字段 |
+|---|---|---|
+| `order_preview` | 外卖确认 | merchant, items, pricing, address, note, eta_minutes, payment |
+| `order` | 订单结果/详情 | id, order_no, merchant_name, items, pricing, address, status, status_label, timeline, eta_text |
+| `confirm_action` | 电话/短信/导航/打车确认 | action, title, fields[], phone?, body?, destination?, deep_link |
+| `device_action` | 执行结果 | action, title, name, phone?, body?, deep_link, hint |
+| `reminder` | 提醒已创建 | id, title, due_at, due_text, status |
+| `alarm` | 闹钟 | id, title, due_at, due_text |
+| `reminder_list` | 提醒列表 | title, items[] |
+| `weather` | 天气 | city, date, date_label, condition, temp_low, temp_high, humidity, wind, precip_prob, tip, source, is_real |
+| `emergency` | 紧急入口 | title, warning, numbers[], contacts[] |
+| `policy` | 策略拦截 | title, message |
+| `note` | 备忘 | id, content, created_at |
+| `translate` | 翻译 | text, target, target_name, result, source, url? |
+| `answer` | 大模型问答 | title, text, model, source, query, url? |
+| `platform_handoff` | 美团/淘宝/饿了么深链 | platform, platform_name, query, address, deep_link, web_url, mode, api_ready, note |
+| `search` | 搜索 | query, url |
+| `timer` | 倒计时 | minutes, seconds, ends_at, ends_at_text |
+| `schedule` | 日程 | date, items[] |
+| `app` | 打开应用 | app, scheme, package, title, hint |
+| `status` | 设备状态 | title, fields[] |
+| `datetime` | 日期时间 | date, weekday, time |
+
+## 5. 订单
+
+### GET `/api/orders`
+
+按创建时间倒序返回订单（已序列化，含 `timeline`）。
+
+### GET `/api/orders/{id}`
+
+单条订单。
+
+### POST `/api/orders/{id}/advance`
+
+演示用：把配送时间线推进一格。返回更新后的订单。
+
+```json
+{
+  "id": "o_abc",
+  "order_no": "LX1121A0E2",
+  "status": "delivering",
+  "status_label": "骑手配送中",
+  "progress": 3,
+  "timeline": [
+    { "status": "created", "label": "订单已提交", "done": true, "active": false },
+    { "status": "accepted", "label": "商家已接单", "done": true, "active": false },
+    { "status": "preparing", "label": "餐品制作中", "done": true, "active": false },
+    { "status": "delivering", "label": "骑手配送中", "done": true, "active": true },
+    { "status": "delivered", "label": "已送达", "done": false, "active": false }
+  ]
+}
+```
+
+### POST `/api/orders/{id}/cancel`
+
+仅 `created` 状态可取消（模拟“商家接单前”），否则 400。
+
+## 6. 提醒
+
+### GET `/api/reminders`
+
+返回全部提醒（含已取消），按 `due_at` 排序。
+
+### POST `/api/reminders`
+
+```json
+{ "title": "给妈妈回电话", "due_at": "2026-11-22T15:00:00+08:00", "repeat_rule": "none" }
+```
+
+`due_at` 必须为 ISO 时间；无时区时按东八区处理。
+
+### DELETE `/api/reminders/{id}`
+
+取消提醒（软删除，status → cancelled）。已取消/不存在返回 404。
+
+## 7. 联系人
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/contacts` | 联系人列表（含 alias、relation、favorite） |
+| POST | `/api/contacts` | `{name, phone, alias?, relation?}` |
+| DELETE | `/api/contacts/{id}` | 删除 |
+
+```json
+{
+  "name": "妈妈",
+  "phone": "13800138001",
+  "alias": ["妈", "母亲", "老妈"],
+  "relation": "家人"
+}
+```
+
+## 8. 地址
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/addresses` | 地址列表 |
+| POST | `/api/addresses` | `{label, detail, contact_name?, phone?, is_default?}` |
+| DELETE | `/api/addresses/{id}` | 删除 |
+
+## 9. 备忘、偏好、审计
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/notes` | 备忘列表 |
+| POST | `/api/notes` | `{content}` |
+| GET | `/api/preferences` | key/value 偏好 |
+| PATCH | `/api/preferences` | `{values: {nickname, city, font_scale, voice_reply, big_font}}` |
+| GET | `/api/tasks` | 最近 30 条工具审计 |
+| GET | `/api/dashboard` | 订单/提醒/联系人/地址/审计/备忘聚合 |
+| POST | `/api/demo/reset` | 清空演示数据（保留联系人与地址） |
+
+## 10. 调用示例
+
+PowerShell：
+
+```powershell
+$s = Invoke-RestMethod -Method POST http://127.0.0.1:8000/api/session
+$body = @{ session_id = $s.session_id; text = "给妈妈打电话" } | ConvertTo-Json
+$r = Invoke-RestMethod -Method POST http://127.0.0.1:8000/api/chat `
+      -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($body))
+$r.reply
+```
+
+curl：
+
+```bash
+SID=$(curl -s -X POST http://127.0.0.1:8000/api/session | jq -r .session_id)
+curl -s -X POST http://127.0.0.1:8000/api/chat \
+  -H "Content-Type: application/json" \
+  -d "{\"session_id\":\"$SID\",\"text\":\"明天天气怎么样\"}" | jq
+```
+
+Python：
+
+```python
+import httpx
+c = httpx.Client(base_url="http://127.0.0.1:8000")
+sid = c.post("/api/session").json()["session_id"]
+r = c.post("/api/chat", json={"session_id": sid, "text": "帮我点一份牛肉面"}).json()
+print(r["cards"][0]["pricing"]["total"])
+```

@@ -1,0 +1,19 @@
+# 本地/单机 Docker 部署
+# 先复制 server/.env.example 为 server/.env，填入 LLM Key 和 DEMO_PASSWORD
+services:
+  lingxi:
+    build: .
+    container_name: lingxi
+    env_file:
+      - server/.env
+    environment:
+      LINGXI_DB: /app/data/lingxi.db
+      LINGXI_WEB_DIST: /app/web/dist
+    ports:
+      - "8000:8000"
+    volumes:
+      - lingxi_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  lingxi_data:

@@ -1,0 +1,22 @@
+# 可选：在 docker-compose.yml 之上启用 Caddy 自动 HTTPS
+# 用法：
+#   cp deploy/Caddyfile deploy/Caddyfile.local  # 改域名
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.https.yml up -d --build
+services:
+  caddy:
+    image: caddy:2
+    container_name: lingxi-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - lingxi
+
+volumes:
+  caddy_data:
+  caddy_config:

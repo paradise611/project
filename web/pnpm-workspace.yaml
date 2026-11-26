@@ -1,0 +1,7 @@
+packages:
+  - "."
+
+# pnpm 11 的项目级设置从这里读取：hoisted 布局避免 Windows 下 junction 解析问题
+nodeLinker: hoisted
+allowBuilds:
+  esbuild: true

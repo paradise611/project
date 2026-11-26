@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "灵犀手机助手",
+    "slug": "lingxi-assistant",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "lingxi",
+    "splash": {
+      "backgroundColor": "#f2f5f1",
+      "resizeMode": "contain"
+    },
+    "plugins": [
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "允许灵犀使用麦克风识别您的指令",
+          "speechRecognitionPermission": "允许灵犀将语音转换为文字指令",
+          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox"]
+        }
+      ],
+      "expo-notifications"
+    ],
+    "android": {
+      "package": "com.lingxi.assistant",
+      "permissions": [
+        "RECORD_AUDIO",
+        "SEND_SMS",
+        "POST_NOTIFICATIONS",
+        "VIBRATE",
+        "INTERNET"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.lingxi.assistant",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "用于识别您说出的手机操作指令",
+        "NSSpeechRecognitionUsageDescription": "用于将语音指令转换为文字以执行您确认的操作",
+        "LSApplicationQueriesSchemes": [
+          "weixin",
+          "alipays",
+          "taobao",
+          "snssdk1128",
+          "iosamap",
+          "baidumap",
+          "imeituan",
+          "eleme",
+          "orpheus",
+          "qqmusic"
+        ]
+      }
+    }
+  }
+}

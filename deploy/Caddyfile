@@ -1,0 +1,5 @@
+# 把 demo.example.com 换成你的域名，并先把 DNS A 记录指向服务器 IP
+demo.example.com {
+    encode gzip
+    reverse_proxy lingxi:8000
+}

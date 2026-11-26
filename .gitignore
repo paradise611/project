@@ -1,0 +1,41 @@
+# 忽略依赖与运行时数据
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+server/.deps/
+server/data/
+server/tmp/
+server/pytest-cache-files-*/
+server/tests/test_lingxi.db*
+.pytest_cache/
+
+# Node / 前端
+web/node_modules/
+web/dist/
+web/.vite/
+**/.pnpm-store/
+
+# 移动端
+mobile/node_modules/
+mobile/.expo/
+mobile/android/
+mobile/ios/
+
+# 本机工具与截图临时目录
+.tmp/
+.edge-profile*/
+.edge-cdp/
+.acl-recovery/
+*.log
+
+# 本地密钥
+.env
+server/.env
+
+# 含手机号/学号的原始申请材料，仅本地保留
+docs/reference/
+
+# 远端检查临时目录
+.remote-check/

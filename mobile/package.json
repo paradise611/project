@@ -1,0 +1,29 @@
+{
+  "name": "lingxi-mobile",
+  "version": "2.0.0",
+  "private": true,
+  "main": "node_modules/expo/AppEntry.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "typecheck": "tsc --noEmit",
+    "prebuild": "expo prebuild"
+  },
+  "dependencies": {
+    "expo": "~54.0.0",
+    "expo-status-bar": "~3.0.0",
+    "expo-speech": "~14.0.7",
+    "expo-sms": "~14.0.7",
+    "expo-linking": "~8.0.8",
+    "expo-notifications": "~0.32.0",
+    "expo-speech-recognition": "sdk-54",
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "@react-native-async-storage/async-storage": "2.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.1.10",
+    "typescript": "~5.9.2"
+  }
+}

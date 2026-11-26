@@ -1,0 +1,348 @@
+"""FastAPI 入口：对话、订单、提醒、联系人、偏好、审计与静态站点。"""
+from __future__ import annotations
+
+import base64
+import os
+import secrets
+from contextlib import asynccontextmanager
+from datetime import datetime
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from .config import APP_NAME, APP_VERSION, DEMO_PASSWORD, DEMO_USER, TZ, WEB_DIST
+from .dialogue.engine import ChatEngine
+from .nlu import llm, lexicon
+from .nlu.parser import parse
+from . import store
+from .tools import food as food_platform
+from .tools import platforms as platform_tools
+
+engine = ChatEngine()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    store.init_db()
+    yield
+
+
+app = FastAPI(title=f"{APP_NAME} API", version=APP_VERSION, lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
+)
+
+
+@app.middleware("http")
+async def demo_basic_auth(request: Request, call_next):
+    """公网演示密码：设置 DEMO_PASSWORD 后，除健康检查外都需要 Basic Auth。
+
+    密码通过 HTTPS 传输；Cloudflare Tunnel / Caddy 会自动提供 HTTPS。
+    留空时不启用，方便本机开发。
+    """
+    if not DEMO_PASSWORD:
+        return await call_next(request)
+    if request.url.path == "/api/health":
+        return await call_next(request)
+
+    auth = request.headers.get("Authorization", "")
+    if auth.lower().startswith("basic "):
+        try:
+            decoded = base64.b64decode(auth.split(" ", 1)[1]).decode("utf-8")
+            user, _, password = decoded.partition(":")
+            if secrets.compare_digest(user, DEMO_USER) and secrets.compare_digest(password, DEMO_PASSWORD):
+                return await call_next(request)
+        except Exception:
+            pass
+
+    return Response(
+        "需要访问密码",
+        status_code=401,
+        media_type="text/plain; charset=utf-8",
+        headers={
+            "WWW-Authenticate": 'Basic realm="Lingxi Demo", charset="UTF-8"',
+            "X-Robots-Tag": "noindex, nofollow",
+        },
+    )
+
+
+# ---------------------------------------------------------------------------
+# 基础
+# ---------------------------------------------------------------------------
+@app.get("/api/health")
+def health() -> dict[str, Any]:
+    prefs = store.get_preferences()
+    return {
+        "ok": True,
+        "app": APP_NAME,
+        "version": APP_VERSION,
+        "time": datetime.now(TZ).isoformat(timespec="seconds"),
+        "llm": llm.status(),
+        "web": WEB_DIST.exists(),
+        "stats": {
+            "contacts": len(store.list_contacts()),
+            "addresses": len(store.list_addresses()),
+            "reminders": len(store.list_reminders()),
+            "orders": len(store.list_orders()),
+        },
+        "city": prefs.get("city", "北京"),
+    }
+
+
+@app.get("/api/intents")
+def intents() -> list[dict[str, Any]]:
+    return [
+        {"intent": key, **meta, "risk_label": lexicon.RISK_LABELS.get(meta["risk"], meta["risk"])}
+        for key, meta in lexicon.INTENTS.items()
+    ]
+
+
+@app.get("/api/tools")
+def tools() -> dict[str, Any]:
+    return {
+        "tools": [
+            {"intent": key, "tool": meta["tool"], "risk": meta["risk"],
+             "risk_label": lexicon.RISK_LABELS.get(meta["risk"], meta["risk"]),
+             "label": meta["label"], "desc": meta["desc"]}
+            for key, meta in lexicon.INTENTS.items()
+        ],
+        "policy": {
+            "auto": "只读或本地可逆动作，直接执行并支持撤销",
+            "confirm": "对外发送、花钱或不可逆动作，必须先展示预览并由用户确认",
+            "blocked": "转账、账户凭据、医疗诊断、侵犯隐私等请求一律拒绝",
+        },
+        "merchants": len(food_platform.MERCHANTS),
+    }
+
+
+@app.get("/api/platforms")
+def platforms() -> dict[str, Any]:
+    return {
+        "platforms": platform_tools.list_platforms(),
+        "mode": "deeplink",
+        "note": "当前只做深链打开平台搜索/点单入口，不代下单、不接触支付凭据；"
+                "API 下单需要平台商户/ISV 授权，详见 docs/平台接入说明.md。",
+    }
+
+
+class ChatIn(BaseModel):
+    session_id: str | None = None
+    text: str = Field(min_length=1, max_length=500)
+    device: dict[str, Any] | None = None
+
+
+class ActionIn(BaseModel):
+    session_id: str | None = None
+    action: str
+
+
+@app.post("/api/session")
+def create_session() -> dict[str, Any]:
+    s = engine.new_session()
+    return engine.greeting(s)
+
+
+@app.post("/api/chat")
+def chat(body: ChatIn) -> dict[str, Any]:
+    return engine.handle(body.session_id, body.text, body.device)
+
+
+@app.post("/api/action")
+def action(body: ActionIn) -> dict[str, Any]:
+    return engine.action(body.session_id, body.action)
+
+
+# ---------------------------------------------------------------------------
+# 提醒
+# ---------------------------------------------------------------------------
+class ReminderIn(BaseModel):
+    title: str
+    due_at: str
+    repeat_rule: str = "none"
+
+
+@app.get("/api/reminders")
+def reminders() -> list[dict[str, Any]]:
+    return store.list_reminders(active_only=False)
+
+
+@app.post("/api/reminders")
+def add_reminder(body: ReminderIn) -> dict[str, Any]:
+    try:
+        due = datetime.fromisoformat(body.due_at)
+    except ValueError as exc:
+        raise HTTPException(400, "due_at 必须是 ISO 时间") from exc
+    if due.tzinfo is None:
+        due = due.replace(tzinfo=TZ)
+    return store.create_reminder(body.title, due, due.strftime("%m月%d日 %H:%M"), repeat_rule=body.repeat_rule)
+
+
+@app.delete("/api/reminders/{rid}")
+def delete_reminder(rid: str) -> dict[str, Any]:
+    if not store.cancel_reminder(rid):
+        raise HTTPException(404, "提醒不存在或已取消")
+    return {"ok": True, "id": rid}
+
+
+# ---------------------------------------------------------------------------
+# 订单
+# ---------------------------------------------------------------------------
+@app.get("/api/orders")
+def orders() -> list[dict[str, Any]]:
+    return store.list_orders()
+
+
+@app.get("/api/orders/{oid}")
+def order_detail(oid: str) -> dict[str, Any]:
+    order = store.get_order(oid)
+    if not order:
+        raise HTTPException(404, "订单不存在")
+    return order
+
+
+@app.post("/api/orders/{oid}/advance")
+def order_advance(oid: str) -> dict[str, Any]:
+    order = store.advance_order(oid)
+    if not order:
+        raise HTTPException(404, "订单不存在")
+    return order
+
+
+@app.post("/api/orders/{oid}/cancel")
+def order_cancel(oid: str) -> dict[str, Any]:
+    order = store.cancel_order(oid)
+    if not order:
+        raise HTTPException(400, "商家已接单，无法取消（演示）")
+    return order
+
+
+# ---------------------------------------------------------------------------
+# 联系人 / 地址 / 备忘
+# ---------------------------------------------------------------------------
+class ContactIn(BaseModel):
+    name: str
+    phone: str
+    alias: list[str] = Field(default_factory=list)
+    relation: str = ""
+
+
+@app.get("/api/contacts")
+def contacts() -> list[dict[str, Any]]:
+    return store.list_contacts()
+
+
+@app.post("/api/contacts")
+def add_contact(body: ContactIn) -> dict[str, Any]:
+    name = body.name.strip()
+    phone = "".join(ch for ch in body.phone if ch.isdigit() or ch == "+")
+    if not name or len(phone) < 5:
+        raise HTTPException(400, "姓名或号码不合法")
+    return store.add_contact(name, phone, body.alias, body.relation)
+
+
+@app.delete("/api/contacts/{cid}")
+def delete_contact(cid: str) -> dict[str, Any]:
+    if not store.delete_contact(cid):
+        raise HTTPException(404, "联系人不存在")
+    return {"ok": True, "id": cid}
+
+
+class AddressIn(BaseModel):
+    label: str
+    detail: str
+    contact_name: str = ""
+    phone: str = ""
+    is_default: bool = False
+
+
+@app.get("/api/addresses")
+def addresses() -> list[dict[str, Any]]:
+    return store.list_addresses()
+
+
+@app.post("/api/addresses")
+def add_address(body: AddressIn) -> dict[str, Any]:
+    if not body.label.strip() or not body.detail.strip():
+        raise HTTPException(400, "地址名称和详情不能为空")
+    return store.add_address(body.label.strip(), body.detail.strip(), body.contact_name, body.phone, body.is_default)
+
+
+@app.delete("/api/addresses/{aid}")
+def delete_address(aid: str) -> dict[str, Any]:
+    if not store.delete_address(aid):
+        raise HTTPException(404, "地址不存在")
+    return {"ok": True, "id": aid}
+
+
+class NoteIn(BaseModel):
+    content: str
+
+
+@app.get("/api/notes")
+def notes() -> list[dict[str, Any]]:
+    return store.list_notes()
+
+
+@app.post("/api/notes")
+def add_note(body: NoteIn) -> dict[str, Any]:
+    return store.create_note(body.content)
+
+
+# ---------------------------------------------------------------------------
+# 偏好 / 审计 / 演示
+# ---------------------------------------------------------------------------
+class PrefIn(BaseModel):
+    values: dict[str, str]
+
+
+@app.get("/api/preferences")
+def preferences() -> dict[str, str]:
+    return store.get_preferences()
+
+
+@app.patch("/api/preferences")
+def update_preferences(body: PrefIn) -> dict[str, str]:
+    allowed = {"nickname", "city", "font_scale", "voice_reply", "llm_mode", "big_font"}
+    for key, value in body.values.items():
+        if key in allowed:
+            store.set_preference(key, str(value))
+    return store.get_preferences()
+
+
+@app.get("/api/tasks")
+def tasks() -> list[dict[str, Any]]:
+    return store.list_tasks()
+
+
+@app.get("/api/dashboard")
+def dashboard() -> dict[str, Any]:
+    orders = store.list_orders(limit=5)
+    return {
+        "reminders": store.list_reminders(),
+        "orders": orders,
+        "contacts": store.list_contacts(),
+        "addresses": store.list_addresses(),
+        "tasks": store.list_tasks(limit=10),
+        "notes": store.list_notes(),
+    }
+
+
+@app.post("/api/demo/reset")
+def reset_demo() -> dict[str, Any]:
+    store.reset_demo()
+    engine._cache.clear()
+    return {"ok": True, "message": "演示数据已清空（联系人与地址保留）"}
+
+
+# ---------------------------------------------------------------------------
+# 静态站点（PWA）
+# ---------------------------------------------------------------------------
+if WEB_DIST.exists():
+    app.mount("/", StaticFiles(directory=str(WEB_DIST), html=True), name="web")
+else:
+    @app.get("/")
+    def root() -> dict[str, str]:
+        return {"app": APP_NAME, "message": "前端尚未构建，请运行 pnpm build", "docs": "/docs"}

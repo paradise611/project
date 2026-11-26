@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>安心语音助手</title><link rel="stylesheet" href="src/style.css">
+</head><body>
+<main class="app">
+<header><h1>安心语音助手</h1><p>说一句话，或输入你需要的帮助</p></header>
+<section class="status" id="status" aria-live="polite">准备就绪。当前为演示版。</section>
+<section class="quick" aria-label="快捷操作">
+<button data-command="查看我的提醒">我的提醒</button><button data-command="明天天气怎么样">天气查询</button><button data-command="我需要帮助">紧急联系人</button>
+</section>
+<section class="talk" aria-label="语音对话">
+<div id="log" class="log" aria-live="polite"><p class="assistant"><b>助手：</b>您好，我可以帮您设置提醒、查询演示天气，或联系紧急联系人（模拟）。</p></div>
+<div class="controls"><button id="mic" class="mic" aria-label="开始语音输入">🎙️ 开始说话</button><button id="repeat">重听</button></div>
+<form id="form"><label class="sr" for="input">输入需求</label><input id="input" placeholder="例如：明天下午三点提醒我吃药" autocomplete="off"><button>发送</button></form>
+</section>
+<section><h2>待办提醒</h2><ul id="reminders" class="reminders"></ul></section>
+<footer>演示系统不提供医疗建议，也不会拨打真实电话。提醒仅保存在本设备浏览器中。</footer>
+</main><script src="src/app.js"></script></body></html>

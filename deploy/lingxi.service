@@ -1,0 +1,20 @@
+# systemd 服务示例（Ubuntu，非 Docker）
+# 路径按实际部署目录修改；先创建 /opt/lingxi 并部署代码
+[Unit]
+Description=Lingxi Phone Assistant
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/lingxi/server
+EnvironmentFile=/opt/lingxi/server/.env
+Environment=PYTHONPATH=/opt/lingxi/server
+ExecStart=/opt/lingxi/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

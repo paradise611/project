@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+server/.env
+server/.deps
+server/data
+server/tests
+web/node_modules
+web/dist
+mobile
+legacy
+docs
+tools
+.tmp
+.edge-*
+.dsh-office-*

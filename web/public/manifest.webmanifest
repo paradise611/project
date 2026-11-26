@@ -1,0 +1,53 @@
+{
+  "name": "灵犀 · 手机助手",
+  "short_name": "灵犀",
+  "description": "一句话点外卖、打电话、发短信、设提醒、打车导航。",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6f3",
+  "theme_color": "#0f766e",
+  "categories": ["productivity", "lifestyle", "utilities"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "点外卖",
+      "short_name": "点外卖",
+      "url": "/?prompt=帮我点一份牛肉面",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "给妈妈打电话",
+      "short_name": "打电话",
+      "url": "/?prompt=给妈妈打电话",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "设置提醒",
+      "short_name": "提醒",
+      "url": "/?prompt=明天下午三点提醒我开会",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
