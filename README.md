@@ -68,6 +68,32 @@ SQLite（会话、订单、提醒、联系人、地址、审计）+ 沙箱外卖
 
 ## 快速开始
 
+### 老师/同学最快运行（Windows，不需要 Node）
+
+仓库已经包含构建好的 `web/dist`，运行只需要 **Python 3.10+**：
+
+1. 打开 https://github.com/paradise611/project ，点 **Code → Download ZIP**；
+2. 解压后进入目录，右键 `run.ps1` → **使用 PowerShell 运行**；
+3. 首次会自动安装后端依赖，完成后浏览器打开 **http://127.0.0.1:8000**。
+
+如果提示脚本被禁止，打开 PowerShell 执行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run.ps1
+```
+
+macOS/Linux：
+
+```bash
+chmod +x run.sh
+./run.sh
+```
+
+> 默认 `server/.env` 没有 DeepSeek Key，也没有访问密码：提醒、天气、外卖、电话、短信、导航等规则功能可用；AI 问答/翻译需要在 `server/.env` 里填 `LLM_API_KEY`。  
+> 只有修改前端源码时才需要 Node.js + pnpm，重新 `pnpm build`。
+
+### 完整开发环境
+
 ### 环境
 
 - Python 3.10+（本项目在 3.13 验证）

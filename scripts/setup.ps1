@@ -1,4 +1,4 @@
-# 一键安装依赖并构建前端（Windows PowerShell）
+﻿# 一键安装依赖并构建前端（Windows PowerShell）
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 

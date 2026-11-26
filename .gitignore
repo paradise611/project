@@ -13,7 +13,6 @@ server/tests/test_lingxi.db*
 
 # Node / 前端
 web/node_modules/
-web/dist/
 web/.vite/
 **/.pnpm-store/
 
