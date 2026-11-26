@@ -12,6 +12,31 @@
 
 ![灵犀首页](docs/screenshot-home.png)
 
+## 运行方式（Windows，老师/同学）
+
+项目已经包含构建好的前端 `web/dist`，运行时只需要 **Python 3.10+**，不需要 Node.js。
+
+1. 下载项目：打开 https://github.com/paradise611/project ，点 **Code → Download ZIP**；
+2. 解压后进入目录，右键 `run.ps1` → **使用 PowerShell 运行**；
+3. 首次会自动安装后端依赖（需要联网，约 1—2 分钟）；
+4. 看到 `Uvicorn running on http://127.0.0.1:8000` 后，浏览器打开 **http://127.0.0.1:8000**。
+
+如果提示“禁止运行脚本”，在项目目录打开 PowerShell 执行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run.ps1
+```
+
+macOS / Linux：
+
+```bash
+chmod +x run.sh
+./run.sh
+```
+
+默认 `server/.env` 没有 DeepSeek Key，也没有访问密码；提醒、天气、外卖、电话、短信、导航等规则功能可用。  
+AI 问答/翻译需要在 `server/.env` 中填写 `LLM_API_KEY`，保存后重新运行。
+
 ## 一句话能做什么
 
 | 你说 | 灵犀做什么 |
@@ -23,7 +48,7 @@
 | “点个汉堡” | 不猜具体款，列出“香辣鸡腿堡/双层牛肉堡”让你选 |
 | “点一份牛肉面和一杯奶茶” | 发现跨商家，主动说明“一次只能选一家”并让你选 |
 | “打车去首都机场 / 导航去公司” | 复述目的地 → 确认后打开地图/打车 App，不在应用内代扣款 |
-| “明天天气怎么样” | 带“演示数据”来源标记的天气卡，不冒充实时气象 |
+| “明天天气怎么样” | 优先查询 Open-Meteo 实时天气，网络失败才回退到带来源标记的演示数据 |
 | “帮我转账一千块” | **策略层拦截**，不调用任何工具，并给出安全替代建议 |
 | “救命，我胸口疼” | 立即给出 120/110 与紧急联系人拨号入口，明确“不能替代急救” |
 
@@ -66,33 +91,7 @@ SQLite（会话、订单、提醒、联系人、地址、审计）+ 沙箱外卖
 3. **不确定就追问。** 缺时间/联系人/地址/餐品时一次只问一个关键问题，并给出可点选项。
 4. **拒绝要有理由。** 转账、账户凭据、医疗诊断、侵犯隐私等请求由策略层拦截并给出替代路径。
 
-## 快速开始
-
-### 老师/同学最快运行（Windows，不需要 Node）
-
-仓库已经包含构建好的 `web/dist`，运行只需要 **Python 3.10+**：
-
-1. 打开 https://github.com/paradise611/project ，点 **Code → Download ZIP**；
-2. 解压后进入目录，右键 `run.ps1` → **使用 PowerShell 运行**；
-3. 首次会自动安装后端依赖，完成后浏览器打开 **http://127.0.0.1:8000**。
-
-如果提示脚本被禁止，打开 PowerShell 执行：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\run.ps1
-```
-
-macOS/Linux：
-
-```bash
-chmod +x run.sh
-./run.sh
-```
-
-> 默认 `server/.env` 没有 DeepSeek Key，也没有访问密码：提醒、天气、外卖、电话、短信、导航等规则功能可用；AI 问答/翻译需要在 `server/.env` 里填 `LLM_API_KEY`。  
-> 只有修改前端源码时才需要 Node.js + pnpm，重新 `pnpm build`。
-
-### 完整开发环境
+## 开发环境
 
 ### 环境
 
